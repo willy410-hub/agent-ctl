@@ -1,4 +1,4 @@
-# agentctl
+# agent-ctl
 
 An orchestration platform for coding-agent task runs: dispatch tasks to
 multiple agent providers, enforce per-run tool/MCP permissions, watch
