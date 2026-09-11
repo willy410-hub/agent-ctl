@@ -1,0 +1,47 @@
+version: "3.9"
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: agentctl_db
+    environment:
+      POSTGRES_USER: agentctl
+      POSTGRES_PASSWORD: agentctl
+      POSTGRES_DB: agentctl
+    ports:
+      - "5432:5432"
+    volumes:
+      - agentctl_pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentctl -d agentctl"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: agentctl_backend
+    environment:
+      AGENTCTL_DATABASE_URL: postgresql+asyncpg://agentctl:agentctl@db:5432/agentctl
+      AGENTCTL_ANTHROPIC_API_KEY: ${AGENTCTL_ANTHROPIC_API_KEY:-}
+      AGENTCTL_ADMIN_API_KEY: ${AGENTCTL_ADMIN_API_KEY:-dev-admin-key-change-me}
+      AGENTCTL_ENVIRONMENT: docker
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: agentctl_frontend
+    environment:
+      VITE_ADMIN_API_KEY: ${AGENTCTL_ADMIN_API_KEY:-dev-admin-key-change-me}
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  agentctl_pgdata:
