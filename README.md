@@ -14,6 +14,21 @@ permissions, RAG, and evals — not just any one of them in isolation.
 
 ## What it does
 
+```mermaid
+flowchart TD
+UI["React UI"] -->|POST /v1/runs| API["FastAPI: check policy, key, concurrency"]
+API -->|202, queued| BG["Background run with permission snapshot"]
+KB[("Postgres + pgvector")] -->|optional RAG context| BG
+BG --> P{"Provider"}
+P --> S["Simulated agent"]
+P --> A["Anthropic agent"]
+S --> ST["Run steps saved to Postgres"]
+A --> ST
+ST -->|SSE stream| UI
+ST --> E["Evaluators: rule-based + LLM judge"]
+E --> R["Eval results, compare runs"]
+```
+
 1. **Dispatch a task** to a coding agent under a named, reusable
    permission policy (which tools and MCP servers it's allowed to use).
 2. **Watch it run live** — every thought, tool call, and result streams
